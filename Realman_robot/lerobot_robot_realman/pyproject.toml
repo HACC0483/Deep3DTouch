@@ -1,0 +1,20 @@
+[project]
+name = "lerobot_robot_realman"
+version = "0.1.0"
+description = "LeRobot plugin: Realman robot integration (cameras + control)"
+authors = [ { name = "Your Name" } ]
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+  "lerobot>=0.4.0",
+  "opencv-python",
+  "numpy",
+  "scipy",
+]
+
+[project.urls]
+homepage = "https://github.com/your/repo"
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"

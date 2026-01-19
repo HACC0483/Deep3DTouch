@@ -1,0 +1,67 @@
+{
+  "env": {
+    "name": "real_robot",
+    "fps": 10,
+    "processor": {
+      "control_mode": "keyboard",
+      "observation": {
+        "display_cameras": false
+      },
+      "image_preprocessing": {
+        "crop_params_dict": {},
+        "resize_size": [128, 128]
+      },
+      "gripper": {
+        "use_gripper": true,
+        "gripper_penalty": 0.0
+      },
+      "reset": {
+        "reset_time_s": 5.0,
+        "control_time_s": 20.0
+      },
+      "inverse_kinematics": {
+        "urdf_path": "/workspace/lerobot/Realman_robot/rm_description/urdf/RM75_6F/rm_75_6f_description.urdf",
+        "target_frame_name": "gripper",
+        "end_effector_step_sizes": {
+          "x": 0.01,
+          "y": 0.01,
+          "z": 0.01,
+          "wx": 0.01,
+          "wy": 0.01,
+          "wz": 0.01
+        },
+        "end_effector_bounds": {
+          "min": [-0.27, 0.11, 0.05],
+          "max": [0.12, 0.46, 0.21]
+        }
+      }
+    },
+    "robot": {
+      "type": "realman_robot",
+      "left_ip": "192.168.0.18",
+      "right_ip": "192.168.0.19",
+      "port": 8080,
+      "arm": "left_arm",
+      "action_mode": "osc_delta",
+      "scale_trans": 1.0,
+      "scale_rot": 1.0,
+      "scale_gripper": 1.0,
+      "urdf_path": "/workspace/lerobot/Realman_robot/rm_description/urdf/RM75_6F/rm_75_6f_description.urdf",
+      "tool_frame_id": "gripper"
+    },
+    "teleop": {
+      "type": "keyboard_ee",
+      "use_gripper": true
+    }
+  },
+  "dataset": {
+    "repo_id": "local/realman_demo_run",
+    "root": "/workspace/record/realman_demo_run",
+    "task": "pick_and_place",
+    "num_episodes_to_record": 5,
+    "replay_episode": 0,
+    "push_to_hub": false
+  },
+  "mode": "record",
+  "device": "cpu"
+}

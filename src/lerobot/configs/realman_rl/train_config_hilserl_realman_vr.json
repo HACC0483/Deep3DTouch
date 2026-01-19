@@ -1,0 +1,94 @@
+{
+  "policy": {
+    "type": "sac",
+    "device": "cuda",
+    "storage_device": "cuda",
+    "temperature_init": 0.01,
+    "actor_learner_config": {
+      "policy_parameters_push_frequency": 4.0
+    }
+  },
+  "env": {
+    "type": "gym_manipulator",
+    "name": "real_robot",
+    "fps": 10,
+    "processor": {
+      "control_mode": "leader",
+      "observation": {
+        "add_joint_velocity_to_observation": false,
+        "add_current_to_observation": false,
+        "display_cameras": false
+      },
+      "image_preprocessing": {
+        "crop_params_dict": {},
+        "resize_size": [128, 128]
+      },
+      "gripper": {
+        "use_gripper": true,
+        "gripper_penalty": 0.0
+      },
+      "reset": {
+        "fixed_reset_joint_positions": null,
+        "reset_time_s": 5.0,
+        "control_time_s": 20.0,
+        "terminate_on_success": true
+      },
+      "inverse_kinematics": {
+        "urdf_path": "/workspace/lerobot/Realman_robot/rm_description/urdf/RM75_6F/rm_75_6f_description.urdf",
+        "target_frame_name": "gripper",
+        "end_effector_bounds": {
+          "min": [-0.27, 0.11, 0.05],
+          "max": [0.12, 0.46, 0.21]
+        },
+        "end_effector_step_sizes": {
+          "x": 0.01,
+          "y": 0.01,
+          "z": 0.01
+        }
+      },
+      "reward_classifier": null,
+      "max_gripper_pos": 50.0
+    },
+    "robot": {
+      "type": "realman_robot",
+      "left_ip": "192.168.0.18",
+      "right_ip": "192.168.0.19",
+      "use_ros_control": true,
+      "ros_host": "localhost",
+      "ros_port": 9090,
+      "cameras": {
+        "cam1": {
+          "type": "intelrealsense",
+          "serial_number_or_name": "427622274259",
+          "width": 640,
+          "height": 480,
+          "fps": 30
+        },
+        "cam2": {
+          "type": "intelrealsense",
+          "serial_number_or_name": "913522071103",
+          "width": 640,
+          "height": 480,
+          "fps": 30
+        }
+      },
+      "urdf_path": "/workspace/lerobot/Realman_robot/rm_description/urdf/RM75_6F/rm_75_6f_description.urdf",
+      "tool_frame_id": "gripper"
+    },
+    "teleop": {
+      "type": "ros_vr_teleop",
+      "rosbridge_host": "localhost",
+      "rosbridge_port": 9090,
+      "left_topic": "/teleoperation/left_cmd",
+      "right_topic": "/teleoperation/right_cmd"
+    }
+  },
+  "dataset": {
+    "repo_id": "deeptouch/realman_hilserl_cropped",
+    "root": "/workspace/outputs/realman_hilserl_cropped",
+    "task": "realman_dual_arm_remote_control",
+    "num_episodes_to_record": 0,
+    "replay_episode": null,
+    "push_to_hub": false
+  }
+}

@@ -1,0 +1,106 @@
+# PI05 训练配置（YAML）
+# 在此文件中定义训练所需的主要参数，训练脚本将解析并启动 accelerate
+
+# 设备相关
+gpu_num: 2          # 要使用的 GPU 数
+gpu_ids: ""        # 可选，逗号分隔的 GPU 索引，例如 "0,2"（留空时自动选择）
+
+# 数据与模型
+dataset_repo_id: "local/robot_manipulation_v3_xense_topview"
+dataset_root: "/workspace/datasets/transform_topview20251207"
+pretrained_model_path: "lerobot/pi05_base"
+
+# 训练尺寸与调度
+batch_size: 8
+epochs: 4         # 若指定则按 epoch 计算 steps，否则使用 steps 固定值（已设为 2 用于小规模测试）
+steps: 60000        # 当 epochs=0 时生效
+scheduler_decay: 20000
+
+# LoRA（可选）
+lora:
+  enabled: false
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  targets: "q_proj,v_proj,k_proj,o_proj"  # 逗号分隔的 target module 名称
+  freeze_base: true
+
+# 精度与性能
+accelerate_precision: bf16
+policy_dtype: bfloat16
+fast_mode: true    # 若 true 将关闭 compile 与 gradient checkpointing
+num_workers: 16
+log_freq: 200
+
+# 显式设备配置，避免警告
+policy:
+  device: cuda
+  # 以下为必填的 policy 字段，供 launcher 直接传递到训练脚本
+  repo_id: "local/pi05_training"
+  push_to_hub: false
+  dtype: bfloat16
+  # 策略类型与预训练权重路径（launcher 将传递到训练脚本）
+  type: pi05
+  pretrained_path: "lerobot/pi05_base"
+  # normalization mapping 可以根据模型需要调整
+  normalization_mapping:
+    ACTION: "MEAN_STD"
+    STATE: "MEAN_STD"
+    VISUAL: "IDENTITY"
+
+# WandB
+wandb:
+  enable: true
+  disable_artifact: true
+  notes: "pi05_test_run"
+
+# 输出
+output_root: "outputs"
+job_name: "pi05_lora"
+
+# 端口（可覆盖）
+main_process_port: 29500
+
+# 验证 / 评估 配置
+eval:
+  enabled: true            # 是否启用验证
+  # 每多少 epoch 做一次验证（仅在 epochs>0 时生效）。整数，例如 1 表示每个 epoch 验证一次
+  freq_epochs: 0.2
+
+# 数据键名映射（若数据集 camera 名称不同于 policy 期望的 camera1/camera2/camera3）
+# 例如本地数据使用 left_camera/right_camera/topview_camera，可映射为下面的值
+rename_map: '{"observation.images.left_camera":"observation.images.camera1","observation.images.right_camera":"observation.images.camera2","observation.images.topview_camera":"observation.images.camera3"}'
+
+# 明确输入/输出特征（可选，覆盖脚本默认）
+input_features:
+  observation.state:
+    type: STATE
+    shape: [8]
+  observation.images.camera1:
+    type: VISUAL
+    shape: [3,256,256]
+  observation.images.camera2:
+    type: VISUAL
+    shape: [3,256,256]
+  observation.images.camera3:
+    type: VISUAL
+    shape: [3,256,256]
+
+output_features:
+  action:
+    type: ACTION
+    shape: [7]
+
+dataset:
+  # 用于脚本计算 epoch 时的容差（可选）
+  tolerance_s: 0.00001
+
+# 保存配置（可通过脚本覆盖）
+save_checkpoint: true
+save_freq: 3000
+
+# 额外 CLI 参数：任意键值对会被直接转为 --key=value 传递给训练脚本
+# 例如可以在这里覆盖 policy.repo_id 或添加临时调试标志
+extra_cli:
+  # 留空或添加与 policy 不重复的临时 CLI 覆盖项。
+  # 如不需要，请保持为空字典以避免重复传参。

@@ -1,0 +1,209 @@
+# -*- coding: utf-8 -*-
+# Copyright (c) 2025 DeepTouch - 瞬恒智能科技（北京）有限公司
+# Author: max
+# Time: 2025-09-25
+# All rights reserved.
+
+# This software is proprietary and confidential. Unauthorized copying,
+# distribution, or use of this software, via any medium, is strictly prohibited.
+
+
+# Output settings
+output:
+  base_dir: "/home/deeptouch/datasets/ceshi"
+  dataset_name: "left_hand"
+
+# Recording settings
+recording:
+  fps: 30
+  buffer_size: 400 # 5min: 30 fps * 60s * 5min = 9000
+
+# Camera configuration - 支持多个相机
+cameras:
+  # realsense camera
+  topview_camera:
+    type: 'realsense'
+    serial: "913522071103"  # 实际的序列号
+    rgb_stream: True
+    depth_stream: True
+    width: 640
+    height: 480
+    fps: 30
+    depth_scale: 0.001
+    image_show: True
+    process_width: 640
+    process_height: 480
+
+  left_camera:
+    type: 'realsense'
+    serial: "243722073411"  # 实际的序列号
+    rgb_stream: True
+    depth_stream: True
+    width: 1280
+    height: 720
+    fps: 30
+    depth_scale: 0.001
+    image_show: True
+    process_width: 640
+    process_height: 480
+
+  right_camera:
+    type: 'realsense'
+    serial: "335522070753"
+    rgb_stream: True
+    depth_stream: True
+    width: 1280
+    height: 720
+    fps: 30
+    depth_scale: 0.001
+    image_show: True
+    process_width: 640
+    process_height: 480
+
+  # xense tatile camera
+  left_tactile_left_camera:
+    type: 'xense'
+    serial: "OG000228"
+    rgb_stream: True
+    depth_stream: False
+    width: 640
+    height: 480
+    fps: 30
+    image_show: False
+
+
+  left_tactile_right_camera:
+    type: 'xense'
+    serial: 'OG000209'
+    rgb_stream: True
+    depth_stream: False
+    width: 640
+    height: 480
+    fps: 30
+    image_show: False
+
+
+  right_tactile_left_camera:
+    type: 'xense'
+    serial: 'OG000409'
+    rgb_stream: True
+    depth_stream: False
+    width: 640
+    height: 480
+    fps: 30
+    image_show: False
+
+  right_tactile_right_camera:
+    type: 'xense'
+    serial: 'OG000155'
+    rgb_stream: True
+    depth_stream: False
+    width: 640
+    height: 480
+    fps: 30
+    image_show: False
+
+  # # tip camera
+  # # udevadm info --query=property --name=/dev/video*
+  # right_tip_camera:
+  #   type: 'tip'
+  #   serial: '9309040246'
+  #   rgb_stream: True
+  #   depth_stream: False
+  #   width: 640
+  #   height: 480
+  #   fps: 30
+  #   image_show: True
+
+  # left_tip_camera:
+  #   type: 'tip'
+  #   serial: '9318432533'
+  #   rgb_stream: True
+  #   depth_stream: False
+  #   width: 640
+  #   height: 480
+  #   fps: 30
+  #   image_show: True
+
+# 内存监控配置  
+memory_monitor:  
+  enabled: true                  # 是否启用内存监控  
+  check_interval_seconds: 5      # 每隔多少秒检查一次内存  
+  warning_threshold_percent: 95.0 # 警告阈值(百分比)，触发深度清理  
+  critical_threshold_percent: 98.0 # 临界阈值(百分比)，触发暂停录制并强制保存  
+  
+# Robot configuration - 双臂配置
+robot:
+  left_arm:
+    ip: "192.168.0.18"
+    port: 8080
+    dof: 7
+    has_gripper: True
+    udp:
+      cycle_time: 2  # ms
+      port: 8089
+      target_ip: "192.168.0.10"
+    tool_frame_id: "gripper"
+    gripper_force: 350
+    init_pose:
+      joint_positions: [15.0, 50.0, 30.0, 90.0, 20.0, 90.0, 90.0]
+    movej_velocity: 15.0
+
+
+  right_arm:
+    ip: "192.168.0.19"
+    port: 8080
+    dof: 7
+    has_gripper: True
+    udp:
+      cycle_time: 2  # ms
+      port: 8089
+      target_ip: "192.168.0.10"
+    tool_frame_id: "gripper"
+    gripper_force: 350
+    init_pose:
+      joint_positions: [0.0, -1.57, 0.0, -1.57, 0.0, 1.57, 0.0]
+    movej_velocity: 15.0
+
+
+  # 可以继续添加更多机械臂
+  # center_arm:
+  #   ip: "192.168.1.20"
+  #   port: 8080
+  #   udp:
+  #     cycle_time: 10
+  #     port: 8089
+  #     target_ip: "192.168.1.104"
+
+# ROS configuration - 多臂遥操作话题
+teleoperation:
+  tele_opt_topic:
+    # 左臂指令
+    left_teleopt_topic: "/teleoperation/left_cmd"
+    # 右臂指令
+    right_teleopt_topic: "/teleoperation/right_cmd"
+    # 可以添加更多臂的话题
+    # center_teleopt_topic: "/teleoperation/center_cmd"
+
+# LeRobot format configuration
+lerobot:
+  fps: 30
+  robot_type: "RM75-6F-V"
+  use_video: true
+  video_codec: "mp4v"
+  chunk_size: 1000 
+
+# Task configuration
+task: "dual_arm_manipulation"
+#格式为：Place the [形状描述] into the [对应形状] hole in the [指定的行] row.
+#立方体 (Cube)
+#指令: Place the cube into the square hole in the first row.
+#圆柱体 (Cylinder)
+#指令: Place the cylinder into the circle hole in the first row.
+#三棱柱 (Triangular Prism)
+#指令: Place the triangular prism into the triangle hole in the first row.
+#L形积木 (L-Shaped Block)
+#指令: Place the L-shaped block into the L-shaped hole in the first row.
+#六边形柱 (Hexagonal Prism)
+#指令: Place the hexagonal prism into the hexagon hole in the first row.
+tasks: "Place the cylinder into the circle hole in the first row."
