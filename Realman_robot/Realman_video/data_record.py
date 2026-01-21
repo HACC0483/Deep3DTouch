@@ -35,6 +35,16 @@ from .lerobot_formatter import LeRobotFormatter
 import ctypes
 libc = ctypes.CDLL("libc.so.6")
 
+# Tac3D Integration Imports
+import torch
+import rclpy
+from rclpy.node import Node
+from sensor_msgs.msg import PointCloud2
+from rclpy.qos import QoSProfile, QoSHistoryPolicy, QoSReliabilityPolicy, QoSDurabilityPolicy
+import sensor_msgs_py.point_cloud2 as pc2
+
+from .encoder import SpinNetEncoder
+
 @dataclass
 class FrameData:
     """Enhanced data structure for a single frame compatible with LeRobot v3.0"""
@@ -146,6 +156,69 @@ class DataRecorder:
         
         self.logger.info(f"DataRecorder initialized with {self.recording_fps} FPS, buffer size: {self.max_buffer_size}")
         self.logger.info(f"Starting episode counter at: {self.episode_counter}")
+
+        # Tac3D Initialization
+        self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+        self.encoder = SpinNetEncoder().to(self.device)
+        self.encoder.eval()
+        self.logger.info(f"SpinNetEncoder initialized on {self.device}")
+        
+        self.tac3d_node = None
+        self.extra_data_buffer = None
+        self.extra_data_lock = threading.Lock()
+        
+        # ROS2 Node Setup for Tac3D
+        try:
+            if not rclpy.ok():
+                rclpy.init()
+            
+            self.tac3d_node = rclpy.create_node('tac3d_recorder_node')
+            
+            qos_profile = QoSProfile(
+                history=QoSHistoryPolicy.KEEP_LAST,
+                depth=1,
+                reliability=QoSReliabilityPolicy.RELIABLE,
+                durability=QoSDurabilityPolicy.VOLATILE
+            )
+            
+            self.tac3d_sub = self.tac3d_node.create_subscription(
+                PointCloud2,
+                '/tac3d/points3d',
+                self._tac3d_callback,
+                qos_profile
+            )
+            
+            # Start background spinner for ROS2 node
+            self.ros_spin_thread = threading.Thread(target=self._spin_ros_node, daemon=True)
+            self.ros_spin_thread.start()
+            self.logger.info("Tac3D subscriber started on /tac3d/points3d")
+            
+        except Exception as e:
+            self.logger.error(f"Failed to initialize Tac3D ROS2 node: {e}")
+
+    def _spin_ros_node(self):
+        try:
+            rclpy.spin(self.tac3d_node)
+        except Exception as e:
+            self.logger.error(f"Error in ROS2 spin thread: {e}")
+
+    def _tac3d_callback(self, msg):
+        """Callback for Tac3D point cloud data"""
+        try:
+            point_generator = pc2.read_points(msg, field_names=("x", "y", "z"), skip_nans=False)
+            points_list = list(point_generator)
+            
+            if points_list:
+                points_np = np.array(points_list)
+                
+                # Encode data immediately or store raw? 
+                # Storing raw to buffer, encoding in record loop to decouple callback
+                with self.extra_data_lock:
+                    self.extra_data_buffer = points_np
+                    
+        except Exception as e:
+            self.logger.warning(f"Error in Tac3D callback: {e}")
+
 
     def _start_memory_monitor(self):  
         """启动用于监控内存使用的后台线程。"""  
@@ -870,6 +943,37 @@ class DataRecorder:
             robot_states = self.robot_controller.get_all_states().copy()  
             if not robot_states:  
                 self.logger.debug("No robot states available")  
+            
+            # --- Tac3D Data Integration ---
+            # Check for new data in buffer
+            tac3d_points = None
+            with self.extra_data_lock:
+                if self.extra_data_buffer is not None:
+                    tac3d_points = self.extra_data_buffer
+                    # Optional: clear buffer if you only want new data
+                    # self.extra_data_buffer = None 
+            
+            if tac3d_points is not None:
+                try:
+                    # Convert to tensor
+                    points_tensor = torch.from_numpy(tac3d_points).float().unsqueeze(0).to(self.device)
+                    
+                    # Encode
+                    with torch.no_grad():
+                        encoded_features = self.encoder(points_tensor)
+                    
+                    # Store as features in robot_states
+                    # Shape [1, 32] -> list of 32 floats
+                    features_np = encoded_features.cpu().numpy().flatten()
+                    
+                    # Add to robot_states under a specific key
+                    # LeRobotFormatter will handle this automatically if it's a list/array
+                    robot_states['tac3d_features'] = {
+                        'encoded_vector': features_np.tolist()
+                    }
+                    
+                except Exception as e:
+                    self.logger.warning(f"Error encoding Tac3D data: {e}")
 
             frame_data = FrameData(  
                 timestamp=timestamp,  
